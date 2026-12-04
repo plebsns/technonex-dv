@@ -1,8 +1,8 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// Relative asset paths work both on GitHub Pages project sites and local preview.
+// This repository is published as a GitHub Pages project site.
 export default defineConfig({
-  base: './',
+  base: '/technonex-dv/',
   plugins: [react()],
 });
