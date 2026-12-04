@@ -1,96 +1,167 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
-  Activity, ArrowUpRight, Bot, BookOpen, Cable, ChevronDown, CircuitBoard,
-  Cpu, FolderKanban, Gauge, LayoutDashboard, Menu, Plus, Search, Settings2,
-  ShieldCheck, Sparkles, Workflow, X, Zap,
+  Activity, ArrowLeft, ArrowRight, BookOpen, Cable, Check, ChevronRight,
+  CircuitBoard, Clipboard, Code2, Cpu, Download, FileText, FolderKanban,
+  Gauge, Grid3X3, Home, Info, Layers, Lightbulb, Menu, Moon, Plus, Search,
+  Settings2, ShieldCheck, SlidersHorizontal, Sun, Trash2, Workflow, X, Zap,
 } from 'lucide-react';
 
-const modules = [
-  { id: 'electrocalc', name: 'ElectroCalc', description: 'Výpočty, převody a návrhové kalkulace.', icon: Gauge, tag: 'NÁSTROJE', color: 'blue' },
-  { id: 'circuit', name: 'Circuit Studio', description: 'Schémata, obvody a jejich simulace.', icon: CircuitBoard, tag: 'VÝVOJ', color: 'violet' },
-  { id: 'arduino', name: 'Arduino & ESP Studio', description: 'Firmware, knihovny a pinouty.', icon: Cpu, tag: 'EMBEDDED', color: 'green' },
-  { id: 'plc', name: 'PLC & Automation', description: 'Logika, sekvence a řízení procesů.', icon: Workflow, tag: 'AUTOMATIZACE', color: 'orange' },
-  { id: 'robotics', name: 'Robotics Lab', description: 'Robotika, kinematika a 3D prostředí.', icon: Bot, tag: 'ROBOTIKA', color: 'pink' },
-  { id: 'scada', name: 'SCADA & IoT', description: 'Senzory, MQTT a živé přehledy.', icon: Activity, tag: 'MONITORING', color: 'cyan' },
-  { id: 'pcb', name: 'PCB Designer', description: 'Komponenty, desky a projekty.', icon: Cable, tag: 'HARDWARE', color: 'yellow' },
-  { id: 'signals', name: 'Signal Analyzer', description: 'Průběhy, FFT a digitální signály.', icon: Activity, tag: 'ANALÝZA', color: 'indigo' },
-  { id: 'academy', name: 'Engineering Academy', description: 'Lekce, testy a technická dokumentace.', icon: BookOpen, tag: 'VZDĚLÁVÁNÍ', color: 'teal' },
+type Module = { id: string; name: string; subtitle: string; description: string; icon: typeof Zap; group: string };
+type Project = { id: number; name: string; kind: string; updated: string };
+const modules: Module[] = [
+  { id: 'electrocalc', name: 'Elektro výpočty', subtitle: 'ElectroCalc', description: 'Ohmův zákon, výkon, odpor a základní návrhové výpočty.', icon: Gauge, group: 'VÝPOČTY' },
+  { id: 'circuit', name: 'Obvodové schéma', subtitle: 'Circuit Studio', description: 'Sestav si jednoduché schéma z dostupných prvků.', icon: CircuitBoard, group: 'NÁVRH' },
+  { id: 'arduino', name: 'Arduino & ESP', subtitle: 'Embedded Studio', description: 'Editor kódu, ukázky zapojení a pinouty.', icon: Cpu, group: 'EMBEDDED' },
+  { id: 'plc', name: 'PLC automatizace', subtitle: 'PLC & Automation', description: 'Logické funkce, vstupy, výstupy a sekvence.', icon: Workflow, group: 'ŘÍZENÍ' },
+  { id: 'robotics', name: 'Robotická laboratoř', subtitle: 'Robotics Lab', description: 'Ovládání os a základní kinematické náhledy.', icon: Activity, group: 'ROBOTIKA' },
+  { id: 'scada', name: 'SCADA & IoT', subtitle: 'Monitoring', description: 'Přehled měřených hodnot a stavů zařízení.', icon: SlidersHorizontal, group: 'MONITORING' },
+  { id: 'pcb', name: 'Návrh DPS', subtitle: 'PCB Designer', description: 'Pracovní plocha pro rozmístění součástek.', icon: Grid3X3, group: 'HARDWARE' },
+  { id: 'signals', name: 'Analýza signálu', subtitle: 'Signal Analyzer', description: 'Generátor průběhů a základní parametry signálu.', icon: Activity, group: 'ANALÝZA' },
+  { id: 'ai', name: 'Technický asistent', subtitle: 'AI Engineering', description: 'Pomocník pro vysvětlení principů a návrhové postupy.', icon: Lightbulb, group: 'ASISTENCE' },
+  { id: 'academy', name: 'Technická akademie', subtitle: 'Engineering Academy', description: 'Lekce, poznámky a procvičování elektrotechniky.', icon: BookOpen, group: 'VZDĚLÁVÁNÍ' },
 ];
+const starterCode = `const int ledPin =  LED_BUILTIN;
 
-function App() {
-  const [active, setActive] = useState('Přehled');
-  const [query, setQuery] = useState('');
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const filteredModules = modules.filter((module) =>
-    `${module.name} ${module.description} ${module.tag}`.toLowerCase().includes(query.toLowerCase()),
-  );
-
-  return (
-    <div className="app-shell">
-      <aside className={`sidebar ${sidebarOpen ? 'sidebar-open' : ''}`}>
-        <div className="brand">
-          <div className="brand-mark"><Zap size={21} fill="currentColor" /></div>
-          <div><strong>TECHNEX</strong><span>ENGINEERING WORKSPACE</span></div>
-          <button className="icon-button mobile-close" onClick={() => setSidebarOpen(false)} aria-label="Zavřít menu"><X size={18} /></button>
-        </div>
-        <div className="workspace-switch"><div className="workspace-avatar">T</div><div><b>Osobní workspace</b><span>Free workspace</span></div><ChevronDown size={15} /></div>
-        <div className="nav-label">WORKSPACE</div>
-        <nav className="main-nav">
-          <button className={active === 'Přehled' ? 'nav-item selected' : 'nav-item'} onClick={() => setActive('Přehled')}><LayoutDashboard size={18} />Přehled</button>
-          <button className={active === 'Projekty' ? 'nav-item selected' : 'nav-item'} onClick={() => setActive('Projekty')}><FolderKanban size={18} />Projekty<span className="nav-count">0</span></button>
-          <button className={active === 'Moduly' ? 'nav-item selected' : 'nav-item'} onClick={() => setActive('Moduly')}><CircuitBoard size={18} />Moduly</button>
-        </nav>
-        <div className="nav-label tools-label">NÁSTROJE</div>
-        <nav className="main-nav">
-          <button className="nav-item" onClick={() => setActive('AI Assistant')}><Sparkles size={18} />AI Assistant<span className="new-dot" /></button>
-          <button className="nav-item" onClick={() => setActive('Komponenty')}><Cpu size={18} />Knihovna komponent</button>
-          <button className="nav-item" onClick={() => setActive('Dokumentace')}><BookOpen size={18} />Dokumentace</button>
-        </nav>
-        <div className="sidebar-bottom">
-          <div className="system-card"><div className="system-head"><span className="status-dot" />SYSTÉM PŘIPRAVEN</div><p>Pracovní prostředí je připraveno na nový projekt.</p><div className="system-line"><span /></div></div>
-          <button className="nav-item" onClick={() => setActive('Nastavení')}><Settings2 size={18} />Nastavení</button>
-          <div className="profile"><div className="profile-avatar">P</div><div><b>Developer</b><span>Osobní účet</span></div><ChevronDown size={15} /></div>
-        </div>
-      </aside>
-
-      {sidebarOpen && <button className="mobile-backdrop" onClick={() => setSidebarOpen(false)} aria-label="Zavřít navigaci" />}
-      <main className="main-content">
-        <header className="topbar">
-          <button className="icon-button mobile-menu" onClick={() => setSidebarOpen(true)} aria-label="Otevřít menu"><Menu size={20} /></button>
-          <div className="breadcrumbs"><span>Workspace</span><span className="crumb-slash">/</span><b>{active}</b></div>
-          <div className="top-actions"><div className="connection"><span className="status-dot" />Všechny systémy funkční</div><button className="icon-button" aria-label="Nastavení"><Settings2 size={18} /></button><div className="top-avatar">P</div></div>
-        </header>
-
-        <div className="page-wrap">
-          <section className="welcome-row">
-            <div><div className="eyebrow"><span className="eyebrow-line" />ENGINEERING, CONNECTED</div><h1>Vítej v <span>TECHNEX</span></h1><p className="welcome-copy">Jedno prostředí. Všechny tvoje technické nápady.</p></div>
-            <button className="primary-button" onClick={() => setActive('Nový projekt')}><Plus size={17} />Nový projekt</button>
-          </section>
-
-          <section className="hero-panel">
-            <div className="hero-grid" />
-            <div className="hero-content"><div className="hero-pill"><Sparkles size={13} /> TVOJE TECHNICKÁ LABORATOŘ</div><h2>Od prvního návrhu<br />k <span>funkčnímu řešení.</span></h2><p>Navrhuj obvody, programuj mikrokontroléry, automatizuj procesy a stav roboty. Všechno na jednom místě.</p><button className="hero-button" onClick={() => setActive('Projekty')}>Prozkoumat workspace <ArrowUpRight size={16} /></button></div>
-            <div className="hero-art" aria-hidden="true"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="orbit orbit-three" /><div className="core-glow" /><div className="core-chip"><Zap size={42} /></div><div className="float-node node-a"><CircuitBoard size={19} /></div><div className="float-node node-b"><Cpu size={19} /></div><div className="float-node node-c"><Workflow size={19} /></div><div className="float-node node-d"><Activity size={19} /></div><div className="orbit-caption">ENGINEERING CORE <span>• ONLINE</span></div></div>
-            <div className="hero-footer"><span><ShieldCheck size={14} /> Modularní platforma</span><span><Zap size={14} /> Připraveno na vývoj</span><span><Sparkles size={14} /> AI-ready prostředí</span></div>
-          </section>
-
-          <section className="section-heading"><div><div className="eyebrow">TVŮJ TOOLKIT</div><h2>Engineering moduly</h2><p>Vyber si nástroj a pusť se do práce.</p></div><div className="module-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Hledat modul..." aria-label="Hledat modul" /></div></section>
-
-          <section className="module-grid">
-            {filteredModules.map((module, index) => {
-              const Icon = module.icon;
-              return <button className="module-card" key={module.id} onClick={() => setActive(module.name)} style={{ animationDelay: `${index * 45}ms` }}><div className={`module-icon ${module.color}`}><Icon size={21} /></div><div className="module-tag">{module.tag}</div><h3>{module.name}<ArrowUpRight size={15} /></h3><p>{module.description}</p><div className="module-open">Otevřít modul <span>→</span></div></button>;
-            })}
-            {filteredModules.length === 0 && <div className="empty-state">Žádný modul neodpovídá hledání „{query}“.</div>}
-          </section>
-
-          <section className="bottom-grid"><div className="bottom-panel"><div className="panel-title"><div className="small-panel-icon"><FolderKanban size={17} /></div><div><h3>Nedávné projekty</h3><p>Tvoje rozpracovaná práce</p></div></div><div className="empty-projects"><div className="empty-project-icon"><Plus size={20} /></div><b>Zatím tu nic není</b><span>Vytvoř svůj první projekt a dej nápad do pohybu.</span><button onClick={() => setActive('Nový projekt')}>Vytvořit projekt <ArrowUpRight size={14} /></button></div></div><div className="bottom-panel ai-panel"><div className="panel-title"><div className="small-panel-icon ai-icon"><Sparkles size={17} /></div><div><h3>AI Engineering</h3><p>Technický parťák pro tvoje nápady</p></div></div><div className="ai-prompt"><Sparkles size={17} /><span>Na čem dnes pracujeme?</span><ArrowUpRight size={16} /></div><div className="ai-footnote">AI asistent bude pomáhat s návrhy, kódem a diagnostikou.</div></div></section>
-
-          <footer className="footer"><span>TECHNEX <i>•</i> ENGINEERING WORKSPACE</span><span>BUILD SOMETHING THAT MATTERS.</span><span>v0.1.0 · DEVELOPMENT</span></footer>
-        </div>
-      </main>
-    </div>
-  );
+void setup() {
+  pinMode(ledPin, OUTPUT);
 }
+
+void loop() {
+  digitalWrite(ledPin, HIGH);
+  delay(500);
+  digitalWrite(ledPin, LOW);
+  delay(500);
+}`;
+const componentItems = ['Rezistor 220 Ω', 'Rezistor 1 kΩ', 'LED červená', 'LED zelená', 'Kondenzátor 100 µF', 'Diode 1N4007', 'Tranzistor NPN', 'Arduino Uno', 'ESP32 DevKit', 'Tlačítko NO'];
+
+function readProjects(): Project[] {
+  try { return JSON.parse(localStorage.getItem('technex-projects') || '[]') as Project[]; } catch { return []; }
+}
+function App() {
+  const [route, setRoute] = useState(() => window.location.hash.replace('#/', '') || 'home');
+  const [theme, setTheme] = useState(() => localStorage.getItem('technex-theme') || 'light');
+  const [projects, setProjects] = useState<Project[]>(readProjects);
+  const [query, setQuery] = useState('');
+  const [projectName, setProjectName] = useState('');
+  const [projectKind, setProjectKind] = useState('Elektrotechnika');
+  const [showNewProject, setShowNewProject] = useState(false);
+  const [mobileNav, setMobileNav] = useState(false);
+
+  useEffect(() => {
+    const onHash = () => { setRoute(window.location.hash.replace('#/', '') || 'home'); setMobileNav(false); };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+  useEffect(() => { localStorage.setItem('technex-projects', JSON.stringify(projects)); }, [projects]);
+  useEffect(() => { localStorage.setItem('technex-theme', theme); }, [theme]);
+  const navigate = (to: string) => { window.location.hash = '/' + to; setRoute(to); setMobileNav(false); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const createProject = () => {
+    const name = projectName.trim();
+    if (!name) return;
+    const project = { id: Date.now(), name, kind: projectKind, updated: new Date().toLocaleDateString('cs-CZ') };
+    setProjects(current => [project, ...current]);
+    setProjectName('');
+    setShowNewProject(false);
+    navigate('projects');
+  };
+  const activeModule = modules.find(m => m.id === route);
+  const currentProject = route.startsWith('project-') ? projects.find(p => p.id === Number(route.slice(8))) : undefined;
+
+  return <div className={`app-shell ${theme === 'dark' ? 'dark' : ''}`}>
+    <aside className={`sidebar ${mobileNav ? 'sidebar-open' : ''}`}>
+      <button className="brand" onClick={() => navigate('home')}><span className="brand-mark"><Zap size={19}/></span><span><b>TECHNEX</b><small>ENGINEERING WORKSPACE</small></span></button>
+      <div className="workspace-label"><span className="workspace-square">T</span><span><b>Moje dílna</b><small>Osobní pracovní prostor</small></span><span className="online-dot"/></div>
+      <div className="side-caption">PRACOVNÍ PROSTOR</div>
+      <nav className="side-nav">
+        <NavButton active={route === 'home'} icon={<Home/>} onClick={() => navigate('home')}>Přehled</NavButton>
+        <NavButton active={route === 'projects' || route.startsWith('project-')} icon={<FolderKanban/>} onClick={() => navigate('projects')}>Moje projekty <span className="nav-number">{projects.length}</span></NavButton>
+        <NavButton active={route === 'modules'} icon={<Layers/>} onClick={() => navigate('modules')}>Všechny moduly</NavButton>
+      </nav>
+      <div className="side-caption side-caption-spaced">TECHNICKÉ NÁSTROJE</div>
+      <nav className="side-nav">
+        {modules.slice(0, 6).map(m => <NavButton key={m.id} active={route === m.id} icon={<m.icon/>} onClick={() => navigate(m.id)}>{m.name}</NavButton>)}
+        <NavButton active={route === 'components'} icon={<Cpu/>} onClick={() => navigate('components')}>Knihovna součástek</NavButton>
+        <NavButton active={route === 'docs'} icon={<BookOpen/>} onClick={() => navigate('docs')}>Dokumentace</NavButton>
+      </nav>
+      <div className="sidebar-bottom">
+        <div className="sidebar-status"><span className="online-dot"/><span><b>Lokální pracovní prostor</b><small>Data se ukládají v tomto prohlížeči</small></span></div>
+        <NavButton active={route === 'settings'} icon={<Settings2/>} onClick={() => navigate('settings')}>Nastavení</NavButton>
+        <div className="sidebar-version"><span>TECHNEX</span><span>v0.2 · PREVIEW</span></div>
+      </div>
+    </aside>
+    {mobileNav && <button className="mobile-scrim" aria-label="Zavřít navigaci" onClick={() => setMobileNav(false)}/>}
+    <main className="main-area">
+      <header className="topbar">
+        <button className="mobile-toggle icon-btn" onClick={() => setMobileNav(true)} aria-label="Otevřít navigaci"><Menu/></button>
+        <div className="crumb"><span>TECHNEX</span><ChevronRight size={14}/><b>{activeModule?.name || (currentProject?.name) || routeLabels[route] || 'Pracovní prostor'}</b></div>
+        <div className="topbar-actions"><span className="system-state"><i/> Systém připraven</span><button className="icon-btn theme-toggle" onClick={() => setTheme(t => t === 'light' ? 'dark' : 'light')} title={theme === 'light' ? 'Tmavý režim' : 'Světlý režim'}>{theme === 'light' ? <Moon/> : <Sun/>}</button><button className="top-create" onClick={() => setShowNewProject(true)}><Plus size={16}/> Nový projekt</button></div>
+      </header>
+      <div className="page-content" key={route}>
+        {route === 'home' && <Dashboard projects={projects} query={query} setQuery={setQuery} go={navigate} newProject={() => setShowNewProject(true)}/>}
+        {route === 'modules' && <ModuleDirectory query={query} setQuery={setQuery} go={navigate}/>}
+        {route === 'projects' && <ProjectsPage projects={projects} go={navigate} create={() => setShowNewProject(true)} remove={id => setProjects(p => p.filter(x => x.id !== id))}/>}
+        {currentProject && <ProjectPage project={currentProject} go={navigate}/>}
+        {activeModule && <ModuleWorkspace module={activeModule}/>}
+        {route === 'components' && <ComponentsPage/>}
+        {route === 'docs' && <DocsPage/>}
+        {route === 'settings' && <SettingsPage theme={theme} setTheme={setTheme}/>}
+        {!activeModule && !currentProject && !['home','modules','projects','components','docs','settings'].includes(route) && <NotFound go={navigate}/>}
+      </div>
+    </main>
+    {showNewProject && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setShowNewProject(false); }}><form className="modal" onSubmit={e => {e.preventDefault(); createProject();}}><div className="modal-head"><div><span className="eyebrow">NOVÁ PRÁCE</span><h2>Vytvořit projekt</h2></div><button type="button" className="icon-btn" onClick={() => setShowNewProject(false)} aria-label="Zavřít"><X/></button></div><label>Název projektu<input autoFocus value={projectName} onChange={e => setProjectName(e.target.value)} placeholder="Např. Regulátor otáček motoru" required/></label><label>Typ projektu<select value={projectKind} onChange={e => setProjectKind(e.target.value)}><option>Elektrotechnika</option><option>Arduino / ESP</option><option>Automatizace</option><option>Robotika</option><option>IoT / SCADA</option><option>PCB / Hardware</option></select></label><div className="modal-actions"><button type="button" className="btn-secondary" onClick={() => setShowNewProject(false)}>Zrušit</button><button className="btn-primary" type="submit"><Plus size={16}/> Vytvořit projekt</button></div></form></div>}
+  </div>;
+}
+
+const routeLabels: Record<string,string> = {home:'Přehled',modules:'Všechny moduly',projects:'Moje projekty',components:'Knihovna součástek',docs:'Dokumentace',settings:'Nastavení'};
+function NavButton({active,icon,children,onClick}:{active:boolean;icon:React.ReactNode;children:React.ReactNode;onClick:()=>void}) { return <button className={`side-link ${active?'active':''}`} onClick={onClick}><span className="side-link-icon">{icon}</span><span className="side-link-text">{children}</span></button>; }
+function PageHeader({eyebrow,title,description,action}:{eyebrow:string;title:string;description:string;action?:React.ReactNode}) { return <div className="page-header"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p></div>{action}</div>; }
+function Dashboard({projects,query,setQuery,go,newProject}:{projects:Project[];query:string;setQuery:(s:string)=>void;go:(s:string)=>void;newProject:()=>void}) {
+  const filtered = modules.filter(m => (m.name+' '+m.subtitle+' '+m.description).toLowerCase().includes(query.toLowerCase()));
+  return <><PageHeader eyebrow="TECHNICKÉ PRACOVIŠTĚ / PŘEHLED" title="Vítej v dílně." description="Všechny nástroje pro návrh, výpočty a vývoj na jednom místě." action={<button className="btn-primary" onClick={newProject}><Plus size={16}/> Nový projekt</button>}/>
+    <section className="welcome-strip"><div className="strip-copy"><span className="strip-kicker"><span className="pulse-dot"/> DIGITÁLNÍ TECHNICKÁ DÍLNA</span><h2>Od zapojení k řešení.</h2><p>Vyber nástroj, otevři pracovní plochu a pusť se do práce.</p><button className="text-action" onClick={() => go('modules')}>Prohlédnout všechny nástroje <ArrowRight size={16}/></button></div><div className="strip-circuit" aria-hidden="true"><div className="circuit-chip">TX<span>01</span></div><i className="trace trace-a"/><i className="trace trace-b"/><i className="trace trace-c"/><i className="trace trace-d"/><i className="trace-dot dot-a"/><i className="trace-dot dot-b"/><i className="trace-dot dot-c"/><i className="trace-dot dot-d"/></div><div className="strip-index">LAB / 001</div></section>
+    <div className="section-bar"><div><span className="eyebrow">VYBAVENÍ DÍLNY</span><h2>Pracovní nástroje</h2></div><div className="search-field"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Hledat nástroj…"/></div></div>
+    <div className="module-grid">{filtered.slice(0,6).map(m=><ModuleCard key={m.id} module={m} go={go}/>)}</div>
+    {filtered.length===0 && <div className="empty-box">Pro hledaný výraz jsme nic nenašli.</div>}
+    <div className="dashboard-lower"><section className="surface recent-surface"><div className="surface-head"><div><span className="eyebrow">ROZPRACOVANÉ</span><h3>Poslední projekty</h3></div><button className="quiet-link" onClick={()=>go('projects')}>Všechny projekty <ArrowRight size={14}/></button></div>{projects.length===0?<div className="empty-inline"><FolderKanban/><div><b>Zatím tu není žádný projekt</b><span>Vytvoř si projekt a ukládej si práci na jednom místě.</span></div></div>:projects.slice(0,3).map(p=><button className="project-row" key={p.id} onClick={()=>go('project-'+p.id)}><span className="project-symbol"><FileText/></span><span className="project-row-name"><b>{p.name}</b><small>{p.kind}</small></span><time>{p.updated}</time><ChevronRight size={16}/></button>)}</section>
+      <section className="surface quick-surface"><span className="eyebrow">RYCHLÝ PŘÍSTUP</span><h3>Knihovna součástek</h3><p>Najdi základní elektronické součástky, jejich označení a stručné parametry.</p><button className="btn-outline" onClick={()=>go('components')}>Otevřít knihovnu <ArrowRight size={15}/></button><div className="quick-stats"><span><b>10</b><small>ukázkových položek</small></span><span><b>10</b><small>pracovních modulů</small></span></div></section></div>
+  </>;
+}
+function ModuleCard({module,go}:{module:Module;go:(s:string)=>void}) { const Icon=module.icon; return <button className="module-card" onClick={()=>go(module.id)}><div className="module-card-top"><span className="module-icon"><Icon size={20}/></span><span className="module-group">{module.group}</span></div><h3>{module.name}<ArrowRight size={16}/></h3><p>{module.description}</p><span className="module-open">Otevřít pracovní plochu <ChevronRight size={14}/></span></button>; }
+function ModuleDirectory({query,setQuery,go}:{query:string;setQuery:(s:string)=>void;go:(s:string)=>void}) { return <><PageHeader eyebrow="KATALOG / NÁSTROJE" title="Všechny nástroje" description="Každý modul má vlastní pracovní plochu a sadu funkcí."/><div className="search-field directory-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Filtrovat moduly…"/></div><div className="module-grid directory-grid">{modules.filter(m=>(m.name+' '+m.subtitle+' '+m.description).toLowerCase().includes(query.toLowerCase())).map(m=><ModuleCard key={m.id} module={m} go={go}/>)}</div></>; }
+function ProjectsPage({projects,go,create,remove}:{projects:Project[];go:(s:string)=>void;create:()=>void;remove:(id:number)=>void}) { return <><PageHeader eyebrow="PRACOVNÍ PROSTOR / ARCHIV" title="Moje projekty" description="Tvoje lokálně uložené pracovní prostory." action={<button className="btn-primary" onClick={create}><Plus size={16}/> Nový projekt</button>}/>{projects.length===0?<div className="empty-large"><FolderKanban/><h3>Začni novým projektem</h3><p>Vytvoř si pracovní prostor pro svůj obvod, firmware nebo konstrukci.</p><button className="btn-primary" onClick={create}><Plus size={16}/> Vytvořit projekt</button></div>:<div className="project-list">{projects.map(p=><div className="project-list-row" key={p.id}><button className="project-list-main" onClick={()=>go('project-'+p.id)}><span className="project-symbol"><FileText/></span><span><b>{p.name}</b><small>{p.kind} · Vytvořeno {p.updated}</small></span></button><button className="icon-btn danger-btn" title="Smazat projekt" onClick={()=>{if(window.confirm('Opravdu smazat projekt '+p.name+'?'))remove(p.id);}}><Trash2 size={17}/></button><button className="btn-outline compact" onClick={()=>go('project-'+p.id)}>Otevřít <ArrowRight size={14}/></button></div>)}</div>}</>; }
+function ProjectPage({project,go}:{project:Project;go:(s:string)=>void}) { return <><button className="back-link" onClick={()=>go('projects')}><ArrowLeft size={15}/> Zpět na projekty</button><PageHeader eyebrow={'PROJEKT / '+project.kind.toUpperCase()} title={project.name} description="Pracovní prostor projektu. Vyber nástroj, ve kterém chceš pokračovat."/><div className="project-tools"><h3>Nástroje pro tento projekt</h3><div className="module-grid">{modules.slice(0,6).map(m=><ModuleCard key={m.id} module={m} go={go}/>)}</div></div><div className="notice"><Info size={17}/> Projekty a jejich názvy se zatím ukládají lokálně v tomto prohlížeči. Sdílení mezi zařízeními zatím není zapojené.</div></>; }
+function ModuleWorkspace({module}:{module:Module}) { const [tab,setTab]=useState('pracovni'); const Icon=module.icon; return <><div className="workspace-breadcrumb"><span>MODULY</span><ChevronRight size={13}/><b>{module.subtitle.toUpperCase()}</b></div><div className="workspace-title"><div className="workspace-title-icon"><Icon size={24}/></div><div><h1>{module.name}</h1><p>{module.description}</p></div><span className="prototype-label">INTERAKTIVNÍ NÁHLED</span></div><div className="workspace-tabs"><button className={tab==='pracovni'?'selected':''} onClick={()=>setTab('pracovni')}>Pracovní plocha</button><button className={tab==='navod'?'selected':''} onClick={()=>setTab('navod')}>Jak to funguje</button><button className={tab==='info'?'selected':''} onClick={()=>setTab('info')}>Informace</button></div>{tab==='pracovni'?<ModuleTool id={module.id}/>:tab==='navod'?<Guide id={module.id}/>:<div className="surface info-surface"><Info/><h3>{module.name}</h3><p>Toto je interaktivní prototyp modulu TECHNEX. Některé funkce jsou lokální demonstrační nástroje; nenahrazují fyzikální simulátor, připojení PLC ani skutečné měření.</p></div>}</>; }
+function ToolPanel({title,subtitle,children,side}:{title:string;subtitle:string;children:React.ReactNode;side?:React.ReactNode}) { return <div className="tool-layout"><section className="surface tool-main"><div className="tool-heading"><div><span className="eyebrow">PRACOVNÍ PLOCHA</span><h2>{title}</h2><p>{subtitle}</p></div><span className="live-tag"><i/> READY</span></div>{children}</section>{side&&<aside className="surface tool-side">{side}</aside>}</div>; }
+function ModuleTool({id}:{id:string}) {
+  const [voltage,setVoltage]=useState('12'); const [current,setCurrent]=useState('0.5'); const [resistance,setResistance]=useState('24');
+  const [parts,setParts]=useState<string[]>(['Zdroj DC','Rezistor']); const [code,setCode]=useState(starterCode); const [copied,setCopied]=useState(false);
+  const [inputA,setInputA]=useState(true); const [inputB,setInputB]=useState(false); const [servo,setServo]=useState(45);
+  const [sensor,setSensor]=useState(24.6); const [placed,setPlaced]=useState<string[]>(['U1','R1','D1']); const [frequency,setFrequency]=useState(2); const [amplitude,setAmplitude]=useState(50);
+  const [question,setQuestion]=useState(''); const [answer,setAnswer]=useState(''); const [lesson,setLesson]=useState(0); const [doneLessons,setDoneLessons]=useState<number[]>([]);
+  const v=Number(voltage),i=Number(current),r=Number(resistance);
+  const safe=(n:number)=>Number.isFinite(n)?n:0;
+  if(id==='electrocalc') return <ToolPanel title="Kalkulátor Ohmova zákona" subtitle="Zadej dvě známé veličiny a ověř vztah mezi napětím, proudem a odporem." side={<><h3>Vztahy</h3><Formula>U = R × I</Formula><Formula>I = U / R</Formula><Formula>R = U / I</Formula><p className="side-note">Výkon: P = U × I</p></>}><div className="input-grid"><NumberField label="Napětí U" unit="V" value={voltage} set={setVoltage}/><NumberField label="Proud I" unit="A" value={current} set={setCurrent}/><NumberField label="Odpor R" unit="Ω" value={resistance} set={setResistance}/></div><div className="result-grid"><Result label="Vypočtený výkon" value={(safe(v*i)).toFixed(3)+' W'}/><Result label="Kontrolní odpor U / I" value={i!==0?(safe(v/i)).toFixed(3)+' Ω':'—'}/><Result label="Kontrolní proud U / R" value={r!==0?(safe(v/r)).toFixed(3)+' A':'—'}/></div><p className="helper-text">Tip: uprav hodnoty a výsledky se přepočítají okamžitě. Pro výpočet musí být zadané platné číselné hodnoty.</p></ToolPanel>;
+  if(id==='circuit') return <ToolPanel title="Editor jednoduchého schématu" subtitle="Přidávej prvky do pracovního listu a sestav si základní blokové zapojení." side={<><h3>Paleta prvků</h3>{['Zdroj DC','Rezistor','LED','Spínač','Kondenzátor','GND'].map(p=><button className="palette-button" key={p} onClick={()=>setParts(a=>[...a,p])}><Plus size={14}/>{p}</button>)}<button className="btn-outline full" onClick={()=>setParts([])}>Vymazat plochu</button></>}><div className="schematic-canvas"><div className="canvas-label">SCHÉMA / LIST 01</div><div className="schematic-wire"/><div className="schematic-parts">{parts.map((p,n)=><button className="schematic-part" key={n} onClick={()=>setParts(a=>a.filter((_,idx)=>idx!==n))}><span>{p==='Zdroj DC'?'⊕':p==='Rezistor'?'▱':p==='LED'?'◁':p==='Spínač'?'／':p==='GND'?'⏚':'║'}</span><b>{p}</b><small>Odebrat ×</small></button>)}</div>{parts.length===0&&<div className="canvas-empty">Vyber prvek z palety vpravo.</div>}</div><p className="helper-text">Kliknutím na vložený prvek jej odebereš. Jde o návrhový náhled, nikoli elektrickou simulaci.</p></ToolPanel>;
+  if(id==='arduino') return <ToolPanel title="Editor Arduino" subtitle="Uprav ukázkový sketch a zkopíruj jej do svého vývojového prostředí." side={<><h3>Rychlé vložení</h3><button className="palette-button" onClick={()=>setCode(starterCode)}> <Code2 size={15}/> Blikající LED</button><button className="palette-button" onClick={()=>setCode('void setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  Serial.println(analogRead(A0));\n  delay(100);\n}')}>Čtení analogového vstupu</button><div className="side-note">Deska: Arduino Uno / ESP kompatibilní ukázka</div></>}><div className="editor-top"><span><i/> main.ino</span><span>ARDUINO C++</span></div><textarea className="code-editor" spellCheck={false} value={code} onChange={e=>setCode(e.target.value)}/><div className="editor-actions"><button className="btn-primary" onClick={()=>{navigator.clipboard?.writeText(code);setCopied(true);}}><Clipboard size={15}/>{copied?'Zkopírováno':'Kopírovat kód'}</button><button className="btn-outline" onClick={()=>{setCode(starterCode);setCopied(false);}}>Obnovit ukázku</button></div></ToolPanel>;
+  if(id==='plc') return <ToolPanel title="Logická jednotka AND" subtitle="Přepínej digitální vstupy a sleduj stav výstupu." side={<><h3>Logická tabulka</h3><table className="logic-table"><tbody><tr><th>A</th><th>B</th><th>Q</th></tr>{[0,1].map(a=>[0,1].map(b=><tr key={a+'-'+b}><td>{a}</td><td>{b}</td><td>{a&&b?1:0}</td></tr>))}</tbody></table><p className="side-note">Výstup Q = A AND B</p></>}><div className="plc-board"><div className="plc-io"><span className="eyebrow">DIGITÁLNÍ VSTUPY</span><Toggle label="Vstup I0.0 · A" value={inputA} set={setInputA}/><Toggle label="Vstup I0.1 · B" value={inputB} set={setInputB}/></div><div className="plc-connector"><span/><span/><span/></div><div className="plc-output"><span className="eyebrow">VÝSTUP Q0.0</span><div className={`output-lamp ${inputA&&inputB?'on':''}`}/><b>{inputA&&inputB?'ZAPNUTO':'VYPNUTO'}</b><small>Logika AND</small></div></div></ToolPanel>;
+  if(id==='robotics') return <ToolPanel title="Ovládání osy robota" subtitle="Nastav úhel kloubu a sleduj jeho polohu v jednoduchém 2D náhledu." side={<><h3>Parametry osy</h3><Result label="Úhel natočení" value={servo+'°'}/><p className="side-note">Rozsah modelu: 0 až 180°</p><button className="btn-outline full" onClick={()=>setServo(90)}>Nulová poloha 90°</button></>}><div className="robot-stage"><div className="robot-base"/><div className="robot-arm" style={{transform:`rotate(${servo-90}deg)`}}><div className="robot-joint"/><div className="robot-arm-segment"><div className="robot-tool"/></div></div><div className="robot-angle">{servo}°</div></div><label className="range-label">Úhel kloubu <b>{servo}°</b></label><input className="range-input" type="range" min="0" max="180" value={servo} onChange={e=>setServo(Number(e.target.value))}/></ToolPanel>;
+  if(id==='scada') return <ToolPanel title="Monitorovací panel" subtitle="Ukázkové hodnoty senzorů. Obnov si měření ručně." side={<><h3>Stav zařízení</h3><div className="device-status"><i/> Gateway online</div><div className="device-status"><i/> Senzor TH-01 online</div><p className="side-note">Simulovaná data · bez připojeného hardware</p></>}><div className="sensor-grid"><Sensor label="Teplota" value={sensor.toFixed(1)} unit="°C" icon="℃"/><Sensor label="Vlhkost" value={(48+sensor/4).toFixed(0)} unit="%" icon="%"/><Sensor label="Napájení" value="12.1" unit="V" icon="↯"/></div><button className="btn-primary" onClick={()=>setSensor(20+Math.random()*12)}><Activity size={15}/> Obnovit měření</button></ToolPanel>;
+  if(id==='pcb') return <ToolPanel title="Rozmístění součástek" subtitle="Přidávej součástky na desku a kliknutím je označ nebo odeber." side={<><h3>Součástky</h3>{['U1 · MCU','R1 · 1kΩ','R2 · 220Ω','C1 · 100nF','D1 · LED','J1 · Header'].map(x=><button className="palette-button" key={x} onClick={()=>setPlaced(a=>[...a,x.split(' · ')[0]])}><Plus size={14}/>{x}</button>)}<button className="btn-outline full" onClick={()=>setPlaced([])}>Vyčistit desku</button></>}><div className="pcb-canvas"><div className="pcb-board">{placed.map((p,n)=><button className={`pcb-part pcb-p${n%5}`} key={n} onClick={()=>setPlaced(a=>a.filter((_,idx)=>idx!==n))}><b>{p}</b><small>×</small></button>)}</div><span className="canvas-label">PCB / TOP LAYER</span></div><p className="helper-text">Demonstrační rozmístění bez elektrických pravidel a kontroly spojů.</p></ToolPanel>;
+  if(id==='signals') { const points=Array.from({length:121},(_,n)=>{const x=n/120*520;const y=82-Math.sin(n/120*Math.PI*2*frequency)*amplitude*.65;return (n===0?'M':'L')+`${x.toFixed(1)} ${y.toFixed(1)}`;}).join(' '); return <ToolPanel title="Generátor průběhu" subtitle="Nastav frekvenci a amplitudu a sleduj sinusový signál." side={<><h3>Parametry signálu</h3><Result label="Frekvence" value={frequency+' Hz'}/><Result label="Amplituda" value={amplitude+' %'}/><Result label="Perioda" value={(1/frequency).toFixed(3)+' s'}/></>}><div className="signal-chart"><div className="signal-grid"/><svg viewBox="0 0 520 165" role="img" aria-label="Sinusový signál"><path d={points} fill="none" stroke="currentColor" strokeWidth="2.5" vectorEffect="non-scaling-stroke"/></svg><div className="chart-axis"><span>0 s</span><span>Čas →</span><span>{(2/frequency).toFixed(2)} s</span></div></div><label className="range-label">Frekvence <b>{frequency} Hz</b></label><input className="range-input" type="range" min="1" max="10" value={frequency} onChange={e=>setFrequency(Number(e.target.value))}/><label className="range-label">Amplituda <b>{amplitude} %</b></label><input className="range-input" type="range" min="10" max="100" step="5" value={amplitude} onChange={e=>setAmplitude(Number(e.target.value))}/></ToolPanel>; }
+  if(id==='ai') return <ToolPanel title="Technický asistent" subtitle="Zeptej se na základní elektrotechnické pojmy nebo postupy." side={<><h3>Umí vysvětlit</h3><p className="side-note">Ohmův zákon · součástky · Arduino · logické obvody · bezpečné pracovní postupy</p><div className="notice compact-notice"><Info size={15}/> Odpovědi jsou ukázkové a nejsou napojené na online AI model.</div></>}><div className="assistant-chat"><div className="assistant-message"><span className="assistant-avatar"><Lightbulb size={17}/></span><div><b>TECHNEX / NÁPOVĚDA</b><p>{answer||'Ahoj! Napiš pojem nebo otázku. Mohu vysvětlit základní principy elektrotechniky.'}</p></div></div></div><form className="assistant-form" onSubmit={e=>{e.preventDefault();const q=question.trim();if(!q)return;setAnswer(answerFor(q));setQuestion('');}}><input value={question} onChange={e=>setQuestion(e.target.value)} placeholder="Např. Jak funguje pull-up rezistor?"/><button className="btn-primary"><ArrowRight size={16}/> Odeslat</button></form></ToolPanel>;
+  if(id==='academy') { const lessons=['Základy elektrického napětí a proudu','Ohmův zákon v praxi','Rezistory a barevné značení','Dioda a LED','Základy digitální logiky']; return <ToolPanel title="Základy elektrotechniky" subtitle="Krátké lekce pro zopakování základních principů." side={<><h3>Tvůj postup</h3><div className="progress-track"><span style={{width:(doneLessons.length/lessons.length*100)+'%'}}/></div><b>{doneLessons.length} / {lessons.length} dokončeno</b><p className="side-note">Postup se drží po dobu otevření této stránky.</p></>}><div className="lesson-list">{lessons.map((l,n)=><button className={`lesson-row ${lesson===n?'current':''}`} key={l} onClick={()=>setLesson(n)}><span className="lesson-number">{doneLessons.includes(n)?<Check size={15}/>:String(n+1).padStart(2,'0')}</span><span><b>{l}</b><small>{n===0?'Základní pojmy a jednotky':n===1?'Vztah mezi U, I a R':'Principy a praktické příklady'}</small></span><ChevronRight size={16}/></button>)}</div><div className="lesson-detail"><span className="eyebrow">LEKCE {String(lesson+1).padStart(2,'0')}</span><h3>{lessons[lesson]}</h3><p>{lesson===1?'Ohmův zákon popisuje vztah mezi napětím, proudem a odporem. Při konstantním odporu roste proud přímo úměrně napětí. Základní vztah je U = R × I.':'V této lekci se seznámíš se základním principem, jednotkami a praktickým použitím v jednoduchých elektrických obvodech. Při práci vždy respektuj bezpečnostní pravidla.'}</p><button className="btn-primary" onClick={()=>setDoneLessons(a=>a.includes(lesson)?a.filter(x=>x!==lesson):[...a,lesson])}>{doneLessons.includes(lesson)?<><Check size={15}/> Označeno jako hotové</>:<>Označit jako hotové <ArrowRight size={15}/></>}</button></div></ToolPanel>; }
+  return <ToolPanel title="Pracovní plocha" subtitle="Nástroj je připraven."><p>Vyber funkci z nabídky.</p></ToolPanel>;
+}
+function NumberField({label,unit,value,set}:{label:string;unit:string;value:string;set:(s:string)=>void}) { return <label className="number-field"><span>{label}</span><div><input type="number" value={value} onChange={e=>set(e.target.value)}/><b>{unit}</b></div></label>; }
+function Formula({children}:{children:React.ReactNode}) { return <div className="formula">{children}</div>; }
+function Result({label,value}:{label:string;value:string}) { return <div className="result-card"><span>{label}</span><b>{value}</b></div>; }
+function Toggle({label,value,set}:{label:string;value:boolean;set:(b:boolean)=>void}) { return <button className="toggle-row" onClick={()=>set(!value)}><span>{label}</span><i className={value?'checked':''}><b/></i></button>; }
+function Sensor({label,value,unit,icon}:{label:string;value:string;unit:string;icon:string}) { return <div className="sensor-card"><span>{label}</span><i>{icon}</i><b>{value}<small>{unit}</small></b><em>ONLINE</em></div>; }
+function Guide({id}:{id:string}) { const guides:Record<string,string[]>={electrocalc:['Zadej známé hodnoty napětí, proudu a odporu.','Výsledky výkonu a kontrolních výpočtů se přepočítají automaticky.','Používej jednotky uvedené u každého pole.'],circuit:['Přidávej součástky z palety.','Kliknutím na součástku ji z plochy odebereš.','Toto je blokový náhled, nikoli simulátor.'],arduino:['Uprav kód přímo v editoru.','Vyber ukázku v postranním panelu.','Zkopíruj kód do Arduino IDE nebo PlatformIO.'],plc:['Přepínej vstupy A a B.','Sleduj výstup logického členu AND.','Tabulka vpravo ukazuje všechny kombinace.'],robotics:['Táhni jezdec úhlu.','Sleduj natočení ramene v náhledu.','Rozsah modelu je 0 až 180 stupňů.'],scada:['Panel zobrazuje demonstrační hodnoty.','Tlačítkem obnov měření.','Nejde o připojení ke skutečnému senzoru.'],pcb:['Vkládej součástky z palety.','Kliknutím na prvek jej odebereš.','Náhled zatím neprovádí DRC kontrolu.'],signals:['Nastav frekvenci a amplitudu.','Graf zobrazuje sinusový průběh.','Perioda je převrácenou hodnotou frekvence.'],ai:['Zadej pojem nebo otázku.','Asistent zobrazí lokální ukázkové vysvětlení.','Není připojen k online AI službě.'],academy:['Vyber lekci v seznamu.','Přečti si stručné vysvětlení.','Označ dokončené lekce.']}; return <div className="surface guide-surface"><h2>Práce s modulem</h2><ol>{(guides[id]||[]).map(x=><li key={x}>{x}</li>)}</ol><p className="helper-text">Některé funkce jsou demonstrační. Reálné simulace a připojení hardware vyžadují další vývoj.</p></div>; }
+function ComponentsPage() { const [q,setQ]=useState(''); const [selected,setSelected]=useState(''); const rows=[['Rezistor 220 Ω','R','Pasivní','Omezuje proud v obvodu.'],['Rezistor 1 kΩ','R','Pasivní','Běžná hodnota pro děliče a LED.'],['LED červená','D','Optoelektronika','Svítivá dioda s polaritou.'],['LED zelená','D','Optoelektronika','Svítivá dioda s polaritou.'],['Kondenzátor 100 µF','C','Pasivní','Ukládá elektrický náboj.'],['Diode 1N4007','D','Polovodič','Usměrňovací dioda.'],['Tranzistor NPN','Q','Polovodič','Spínací a zesilovací prvek.'],['Arduino Uno','A','Vývojová deska','Mikrokontrolérová platforma.'],['ESP32 DevKit','U','Vývojová deska','Deska s Wi-Fi a Bluetooth.'],['Tlačítko NO','S','Elektromechanika','Normálně rozepnutý kontakt.']]; const filtered=rows.filter(r=>r.join(' ').toLowerCase().includes(q.toLowerCase())); return <><PageHeader eyebrow="KNIHOVNA / KOMPONENTY" title="Knihovna součástek" description="Rychlý přehled běžných součástek a jejich funkcí."/><div className="search-field directory-search"><Search size={16}/><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Hledat součástku…"/></div><div className="surface component-table"><div className="component-table-head"><span>OZNAČENÍ</span><span>TYP</span><span>KATEGORIE</span><span>FUNKCE</span></div>{filtered.map(r=><button className={`component-row ${selected===r[0]?'chosen':''}`} key={r[0]} onClick={()=>setSelected(selected===r[0]?'':r[0])}><b>{r[0]}</b><span className="component-ref">{r[1]}</span><span>{r[2]}</span><span>{r[3]}</span><ChevronRight size={15}/></button>)}</div>{selected&&<div className="notice"><Info size={16}/> Vybraná součástka: <b>{selected}</b>. Detailní datasheet a skladové údaje zatím nejsou připojené.</div>}</>; }
+function DocsPage() { const [open,setOpen]=useState('safety'); const items=[['safety','Bezpečnost při práci','Před měřením ověř rozsah přístroje, stav měřicích vodičů a bezpečné odpojení obvodu. Na síťovém napětí pracuj pouze s odpovídající kvalifikací a vybavením.'],['units','Základní elektrické jednotky','Napětí se značí U a měří ve voltech (V). Proud I v ampérech (A), odpor R v ohmech (Ω) a výkon P ve wattech (W).'],['led','Zapojení LED','LED má anodu a katodu. V sérii se používá proud omezující rezistor, jehož hodnotu lze orientačně určit z napájecího napětí a úbytku LED.'],['logic','Digitální logika','Logické úrovně reprezentují binární hodnoty 0 a 1. Hradlo AND dává výstup 1 pouze tehdy, když jsou všechny vstupy 1.']]; return <><PageHeader eyebrow="TECHNICKÁ KNIHOVNA" title="Dokumentace" description="Stručné referenční poznámky a pracovní postupy."/><div className="docs-list">{items.map(([id,title,body])=><section className="surface doc-item" key={id}><button onClick={()=>setOpen(open===id?'':id)}><span><FileText size={17}/>{title}</span><ChevronRight className={open===id?'rotated':''}/></button>{open===id&&<p>{body}</p>}</section>)}</div></>; }
+function SettingsPage({theme,setTheme}:{theme:string;setTheme:(s:string)=>void}) { return <><PageHeader eyebrow="PREFERENCES / WORKSPACE" title="Nastavení" description="Uprav vzhled a chování svého pracovního prostoru."/><div className="surface settings-panel"><div className="settings-row"><div><b>Vzhled aplikace</b><small>Zvol světlé nebo tmavé pracovní prostředí.</small></div><div className="theme-options"><button className={theme==='light'?'chosen':''} onClick={()=>setTheme('light')}><Sun size={16}/> Světlý</button><button className={theme==='dark'?'chosen':''} onClick={()=>setTheme('dark')}><Moon size={16}/> Tmavý</button></div></div><div className="settings-row"><div><b>Ukládání projektů</b><small>Projekty se ukládají lokálně v tomto prohlížeči.</small></div><span className="settings-badge"><ShieldCheck size={15}/> Aktivní</span></div><div className="settings-row"><div><b>Verze aplikace</b><small>TECHNEX Engineering Workspace · prototyp</small></div><code>0.2.0</code></div></div><div className="notice"><Info size={16}/> Lokální úložiště není cloudová databáze. Smazání dat prohlížeče může odstranit uložené projekty.</div></>; }
+function NotFound({go}:{go:(s:string)=>void}) { return <div className="empty-large"><Info/><h3>Tato stránka neexistuje</h3><button className="btn-primary" onClick={()=>go('home')}>Zpět na přehled</button></div>; }
+function answerFor(q:string) { const s=q.toLowerCase(); if(s.includes('ohm')||s.includes('odpor'))return 'Ohmův zákon vyjadřuje vztah U = R × I. Napětí ve voltech je součin odporu v ohmech a proudu v ampérech. Pro výpočet proudu použij I = U / R.'; if(s.includes('led')||s.includes('diod'))return 'LED je polovodičová součástka, která při průchodu proudu v propustném směru vyzařuje světlo. Vždy použij sériový rezistor pro omezení proudu a dodrž polaritu.'; if(s.includes('arduino')||s.includes('esp'))return 'Arduino a ESP jsou vývojové platformy s mikrokontrolérem. Program typicky obsahuje setup() pro inicializaci a loop() pro opakovaně vykonávanou část programu.'; if(s.includes('pull-up'))return 'Pull-up rezistor připojuje vstup k napájecí úrovni, takže má definovanou logickou 1, když jej jiný obvod nestahuje k zemi. Pomáhá zabránit plovoucímu vstupu.'; if(s.includes('výkon'))return 'Elektrický výkon lze v jednoduchém stejnosměrném obvodu vypočítat jako P = U × I. Jednotkou je watt (W).'; return 'Zkus otázku formulovat přes konkrétní pojem, například Ohmův zákon, LED, pull-up rezistor, Arduino nebo elektrický výkon. Toto je lokální ukázkový asistent s omezenou sadou vysvětlení.'; }
 
 export default App;
