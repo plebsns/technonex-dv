@@ -85,7 +85,7 @@ function App() {
       <div className="sidebar-bottom">
         <div className="sidebar-status"><span className="online-dot"/><span><b>Lokální pracovní prostor</b><small>Data se ukládají v tomto prohlížeči</small></span></div>
         <NavButton active={route === 'settings'} icon={<Settings2/>} onClick={() => navigate('settings')}>Nastavení</NavButton>
-        <div className="sidebar-version"><span>TECHNEX</span><span>v0.2 · PREVIEW</span></div>
+        <div className="sidebar-version"><span>TECHNEX</span><span>v0.3 · WORKSPACE</span></div>
       </div>
     </aside>
     {mobileNav && <button className="mobile-scrim" aria-label="Zavřít navigaci" onClick={() => setMobileNav(false)}/>}
@@ -93,7 +93,7 @@ function App() {
       <header className="topbar">
         <button className="mobile-toggle icon-btn" onClick={() => setMobileNav(true)} aria-label="Otevřít navigaci"><Menu/></button>
         <div className="crumb"><span>TECHNEX</span><ChevronRight size={14}/><b>{activeModule?.name || (currentProject?.name) || routeLabels[route] || 'Pracovní prostor'}</b></div>
-        <div className="topbar-actions"><span className="system-state"><i/> Systém připraven</span><button className="icon-btn theme-toggle" onClick={() => setTheme(t => t === 'light' ? 'dark' : 'light')} title={theme === 'light' ? 'Tmavý režim' : 'Světlý režim'}>{theme === 'light' ? <Moon/> : <Sun/>}</button><button className="top-create" onClick={() => setShowNewProject(true)}><Plus size={16}/> Nový projekt</button></div>
+        <div className="topbar-actions"><span className="system-state"><i/> Lokální režim</span><button className="icon-btn theme-toggle" onClick={() => setTheme(t => t === 'light' ? 'dark' : 'light')} title={theme === 'light' ? 'Tmavý režim' : 'Světlý režim'}>{theme === 'light' ? <Moon/> : <Sun/>}</button><button className="top-create" onClick={() => setShowNewProject(true)}><Plus size={16}/> Nový projekt</button></div>
       </header>
       <div className="page-content" key={route}>
         {route === 'home' && <Dashboard projects={projects} query={query} setQuery={setQuery} go={navigate} newProject={() => setShowNewProject(true)}/>}
@@ -115,14 +115,31 @@ const routeLabels: Record<string,string> = {home:'Přehled',modules:'Všechny mo
 function NavButton({active,icon,children,onClick}:{active:boolean;icon:ReactNode;children:React.ReactNode;onClick:()=>void}) { return <button className={`side-link ${active?'active':''}`} onClick={onClick}><span className="side-link-icon">{icon}</span><span className="side-link-text">{children}</span></button>; }
 function PageHeader({eyebrow,title,description,action}:{eyebrow:string;title:string;description:string;action?:React.ReactNode}) { return <div className="page-header"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p></div>{action}</div>; }
 function Dashboard({projects,query,setQuery,go,newProject}:{projects:Project[];query:string;setQuery:(s:string)=>void;go:(s:string)=>void;newProject:()=>void}) {
-  const filtered = modules.filter(m => (m.name+' '+m.subtitle+' '+m.description).toLowerCase().includes(query.toLowerCase()));
-  return <><PageHeader eyebrow="TECHNICKÉ PRACOVIŠTĚ / PŘEHLED" title="Vítej v dílně." description="Všechny nástroje pro návrh, výpočty a vývoj na jednom místě." action={<button className="btn-primary" onClick={newProject}><Plus size={16}/> Nový projekt</button>}/>
-    <section className="welcome-strip"><div className="strip-copy"><span className="strip-kicker"><span className="pulse-dot"/> DIGITÁLNÍ TECHNICKÁ DÍLNA</span><h2>Od zapojení k řešení.</h2><p>Vyber nástroj, otevři pracovní plochu a pusť se do práce.</p><button className="text-action" onClick={() => go('modules')}>Prohlédnout všechny nástroje <ArrowRight size={16}/></button></div><div className="strip-circuit" aria-hidden="true"><div className="circuit-chip">TX<span>01</span></div><i className="trace trace-a"/><i className="trace trace-b"/><i className="trace trace-c"/><i className="trace trace-d"/><i className="trace-dot dot-a"/><i className="trace-dot dot-b"/><i className="trace-dot dot-c"/><i className="trace-dot dot-d"/></div><div className="strip-index">LAB / 001</div></section>
-    <div className="section-bar"><div><span className="eyebrow">VYBAVENÍ DÍLNY</span><h2>Pracovní nástroje</h2></div><div className="search-field"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Hledat nástroj…"/></div></div>
-    <div className="module-grid">{filtered.slice(0,6).map(m=><ModuleCard key={m.id} module={m} go={go}/>)}</div>
-    {filtered.length===0 && <div className="empty-box">Pro hledaný výraz jsme nic nenašli.</div>}
-    <div className="dashboard-lower"><section className="surface recent-surface"><div className="surface-head"><div><span className="eyebrow">ROZPRACOVANÉ</span><h3>Poslední projekty</h3></div><button className="quiet-link" onClick={()=>go('projects')}>Všechny projekty <ArrowRight size={14}/></button></div>{projects.length===0?<div className="empty-inline"><FolderKanban/><div><b>Zatím tu není žádný projekt</b><span>Vytvoř si projekt a ukládej si práci na jednom místě.</span></div></div>:projects.slice(0,3).map(p=><button className="project-row" key={p.id} onClick={()=>go('project-'+p.id)}><span className="project-symbol"><FileText/></span><span className="project-row-name"><b>{p.name}</b><small>{p.kind}</small></span><time>{p.updated}</time><ChevronRight size={16}/></button>)}</section>
-      <section className="surface quick-surface"><span className="eyebrow">RYCHLÝ PŘÍSTUP</span><h3>Knihovna součástek</h3><p>Najdi základní elektronické součástky, jejich označení a stručné parametry.</p><button className="btn-outline" onClick={()=>go('components')}>Otevřít knihovnu <ArrowRight size={15}/></button><div className="quick-stats"><span><b>10</b><small>ukázkových položek</small></span><span><b>10</b><small>pracovních modulů</small></span></div></section></div>
+  const filtered = modules.filter(m => (m.name+' '+m.subtitle+' '+m.description+' '+m.group).toLowerCase().includes(query.toLowerCase()));
+  const featured = filtered.slice(0, 6);
+  return <>
+    <div className="dash-intro">
+      <div><div className="eyebrow"><span className="eyebrow-mark"/> TECHNEX / ENGINEERING DESK</div><h1>Technická dílna.<br/><em>Všechno pod kontrolou.</em></h1><p>Výpočty, návrh obvodů, firmware i automatizace. Jedno prostředí pro celý technický proces.</p>
+        <div className="dash-actions"><button className="btn-primary" onClick={newProject}><Plus size={16}/> Založit projekt</button><button className="btn-secondary" onClick={()=>go('modules')}>Prozkoumat nástroje <ArrowRight size={15}/></button></div>
+      </div>
+      <div className="dash-blueprint" aria-hidden="true"><div className="blueprint-cross cross-a"/><div className="blueprint-cross cross-b"/><div className="blueprint-board"><span className="bp-pin pin-1"/><span className="bp-pin pin-2"/><span className="bp-pin pin-3"/><span className="bp-pin pin-4"/><div className="bp-chip">TX<span> / 01</span></div><i className="bp-line line-1"/><i className="bp-line line-2"/><i className="bp-line line-3"/><i className="bp-line line-4"/><b className="bp-label">CONTROL UNIT</b></div><span className="bp-coord">49° 13' N / 17° 40' E</span><span className="bp-index">FIG. 001 — SYSTEM OVERVIEW</span></div>
+    </div>
+    <div className="metric-strip">
+      <div className="metric-item"><span className="metric-icon"><FolderKanban size={16}/></span><span><b>{projects.length.toString().padStart(2,'0')}</b><small>ULOŽENÉ PROJEKTY</small></span></div>
+      <div className="metric-item"><span className="metric-icon"><Grid3X3 size={16}/></span><span><b>10</b><small>TECHNICKÝCH MODULŮ</small></span></div>
+      <div className="metric-item"><span className="metric-icon"><Cpu size={16}/></span><span><b>01</b><small>LOKÁLNÍ PRACOVNÍ PROSTOR</small></span></div>
+      <div className="metric-note"><i/> DATA ZŮSTÁVAJÍ V TOMTO PROHLÍŽEČI</div>
+    </div>
+    <div className="section-bar dash-section-bar"><div><span className="eyebrow">01 / WORKBENCH</span><h2>Vyber pracovní nástroj</h2><p>Každý nástroj má vlastní pracovní plochu.</p></div><label className="search-field"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Hledat nástroj, funkci…"/><kbd>/</kbd></label></div>
+    <div className="module-grid dash-module-grid">{featured.map((m,i)=><ModuleCard key={m.id} module={m} go={go}/>)}</div>
+    {filtered.length===0&&<div className="empty-box">Žádný nástroj neodpovídá hledání.</div>}
+    {filtered.length>6&&<button className="view-all-link" onClick={()=>go('modules')}>Zobrazit všech {filtered.length} nástrojů <ArrowRight size={15}/></button>}
+    <div className="dashboard-lower dash-bottom">
+      <section className="surface recent-surface"><div className="surface-head"><div><span className="eyebrow">02 / YOUR WORK</span><h3>Poslední projekty</h3></div><button className="quiet-link" onClick={()=>go('projects')}>Otevřít archiv <ArrowRight size={14}/></button></div>
+      {projects.length===0?<div className="empty-inline"><FolderKanban/><div><b>Pracovní prostor je zatím prázdný</b><span>Založ projekt a udržuj své návrhy a výpočty pohromadě.</span></div><button className="btn-outline" onClick={newProject}>Vytvořit první <Plus size={14}/></button></div>:projects.slice(0,4).map(p=><button className="project-row" key={p.id} onClick={()=>go('project-'+p.id)}><span className="project-symbol"><FileText/></span><span className="project-row-name"><b>{p.name}</b><small>{p.kind}</small></span><time>{p.updated}</time><ChevronRight size={16}/></button>)}</section>
+      <section className="surface quick-surface"><span className="eyebrow">03 / REFERENCE</span><h3>Technická knihovna</h3><p>Součástky, značení, základní principy a praktické poznámky na jednom místě.</p><button className="btn-outline" onClick={()=>go('components')}>Knihovna součástek <ArrowRight size={15}/></button><button className="text-link-dark" onClick={()=>go('docs')}>Otevřít dokumentaci <ChevronRight size={14}/></button><div className="quick-stats"><span><b>10</b><small>UKÁZKOVÝCH KOMPONENT</small></span><span><b>04</b><small>REFERENČNÍCH TÉMAT</small></span></div></section>
+    </div>
+    <div className="dash-footer"><span>TECHNEX ENGINEERING WORKSPACE</span><span>DESIGNED FOR BUILDING / TESTING / LEARNING</span><span>V 0.3.0</span></div>
   </>;
 }
 function ModuleCard({module,go}:{module:Module;go:(s:string)=>void}) { const Icon=module.icon; return <button className="module-card" onClick={()=>go(module.id)}><div className="module-card-top"><span className="module-icon"><Icon size={20}/></span><span className="module-group">{module.group}</span></div><h3>{module.name}<ArrowRight size={16}/></h3><p>{module.description}</p><span className="module-open">Otevřít pracovní plochu <ChevronRight size={14}/></span></button>; }
