@@ -32,7 +32,6 @@ void loop() {
   digitalWrite(ledPin, LOW);
   delay(500);
 }`;
-const componentItems = ['Rezistor 220 Ω', 'Rezistor 1 kΩ', 'LED červená', 'LED zelená', 'Kondenzátor 100 µF', 'Diode 1N4007', 'Tranzistor NPN', 'Arduino Uno', 'ESP32 DevKit', 'Tlačítko NO'];
 
 function readProjects(): Project[] {
   try { return JSON.parse(localStorage.getItem('technex-projects') || '[]') as Project[]; } catch { return []; }
