@@ -131,7 +131,7 @@ function Dashboard({projects,query,setQuery,go,newProject}:{projects:Project[];q
       <div className="metric-note"><i/> DATA ZŮSTÁVAJÍ V TOMTO PROHLÍŽEČI</div>
     </div>
     <div className="section-bar dash-section-bar"><div><span className="eyebrow">01 / WORKBENCH</span><h2>Vyber pracovní nástroj</h2><p>Každý nástroj má vlastní pracovní plochu.</p></div><label className="search-field"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Hledat nástroj, funkci…"/><kbd>/</kbd></label></div>
-    <div className="module-grid dash-module-grid">{featured.map((m,i)=><ModuleCard key={m.id} module={m} go={go}/>)}</div>
+    <div className="module-grid dash-module-grid">{featured.map(m=><ModuleCard key={m.id} module={m} go={go}/>)}</div>
     {filtered.length===0&&<div className="empty-box">Žádný nástroj neodpovídá hledání.</div>}
     {filtered.length>6&&<button className="view-all-link" onClick={()=>go('modules')}>Zobrazit všech {filtered.length} nástrojů <ArrowRight size={15}/></button>}
     <div className="dashboard-lower dash-bottom">
