@@ -19,7 +19,7 @@ npm run preview
 
 ## Nasazení
 
-Projekt je připravený na GitHub Pages. Po pushnutí změn do větve `main` workflow v `.github/workflows/deploy.yml` sestaví Vite aplikaci a publikuje adresář `dist`. V repozitáři otevři **Settings → Pages** a jako zdroj vyber **GitHub Actions**, pokud to už není nastavené.
+Projekt se publikuje výhradně přes workflow `.github/workflows/deploy.yml`, které sestaví Vite aplikaci a nasadí adresář `dist`. V **Settings → Pages → Build and deployment → Source** musí být vybráno **GitHub Actions** (ne `Deploy from a branch`). Vite používá základní cestu `/technonex-dv/` pro projektovou adresu GitHub Pages.
 
 ## Aktuální stav
 
