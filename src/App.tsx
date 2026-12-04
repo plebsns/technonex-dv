@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
-  Activity, ArrowLeft, ArrowRight, BookOpen, Cable, Check, ChevronRight,
-  CircuitBoard, Clipboard, Code2, Cpu, Download, FileText, FolderKanban,
+  Activity, ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight,
+  CircuitBoard, Clipboard, Code2, Cpu, FileText, FolderKanban,
   Gauge, Grid3X3, Home, Info, Layers, Lightbulb, Menu, Moon, Plus, Search,
   Settings2, ShieldCheck, SlidersHorizontal, Sun, Trash2, Workflow, X, Zap,
 } from 'lucide-react';
@@ -113,7 +113,7 @@ function App() {
 }
 
 const routeLabels: Record<string,string> = {home:'Přehled',modules:'Všechny moduly',projects:'Moje projekty',components:'Knihovna součástek',docs:'Dokumentace',settings:'Nastavení'};
-function NavButton({active,icon,children,onClick}:{active:boolean;icon:React.ReactNode;children:React.ReactNode;onClick:()=>void}) { return <button className={`side-link ${active?'active':''}`} onClick={onClick}><span className="side-link-icon">{icon}</span><span className="side-link-text">{children}</span></button>; }
+function NavButton({active,icon,children,onClick}:{active:boolean;icon:ReactNode;children:React.ReactNode;onClick:()=>void}) { return <button className={`side-link ${active?'active':''}`} onClick={onClick}><span className="side-link-icon">{icon}</span><span className="side-link-text">{children}</span></button>; }
 function PageHeader({eyebrow,title,description,action}:{eyebrow:string;title:string;description:string;action?:React.ReactNode}) { return <div className="page-header"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p></div>{action}</div>; }
 function Dashboard({projects,query,setQuery,go,newProject}:{projects:Project[];query:string;setQuery:(s:string)=>void;go:(s:string)=>void;newProject:()=>void}) {
   const filtered = modules.filter(m => (m.name+' '+m.subtitle+' '+m.description).toLowerCase().includes(query.toLowerCase()));
